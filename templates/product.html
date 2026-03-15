@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="glass-card" id="product-details" style="display: none;">
+    <div style="display: flex; flex-wrap: wrap; gap: 30px;">
+        <div style="flex: 1; min-width: 300px;">
+            <img id="prod-img" src="" alt="Product Image" style="width: 100%; border-radius: 12px; object-fit: cover;">
+        </div>
+        <div style="flex: 2; min-width: 300px;">
+            <h1 id="prod-name"></h1>
+            <p style="color: var(--primary-color); font-weight: bold; font-size: 1.2rem;" id="prod-category"></p>
+            <div class="product-price" id="prod-price"></div>
+            <p id="prod-desc" style="line-height: 1.6; margin-bottom: 20px;"></p>
+            
+            <div style="display: flex; gap: 15px; align-items: center;">
+                <input type="number" id="prod-qty" value="1" min="1" style="width: 70px; padding: 10px; border-radius: 8px; border: none; outline: none; background: rgba(255,255,255,0.1); color: white; font-size: 1rem;">
+                <button id="add-to-cart-btn" class="btn-success">Add to Cart</button>
+            </div>
+            <div id="cart-msg" style="margin-top: 15px; color: var(--accent-color); display: none;">Successfully added to cart!</div>
+        </div>
+    </div>
+</div>
+<div id="loader" class="loader"></div>
+
+<div class="glass-card" id="recommendations-section" style="display: none; margin-top: 40px;">
+    <h2>Recommended For You</h2>
+    <div class="product-grid" id="recommends-grid"></div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", async () => {
+        const pathParts = window.location.pathname.split('/').filter(p => p !== '');
+        const qrCode = pathParts[pathParts.length - 1];
+        
+        try {
+            const prodRes = await fetch(`/api/product/${qrCode}/`);
+            if(!prodRes.ok) throw new Error("Product not found");
+            const product = await prodRes.json();
+            
+            document.getElementById("prod-name").innerText = product.name;
+            document.getElementById("prod-category").innerText = product.category;
+            document.getElementById("prod-price").innerText = `$${product.price}`;
+            document.getElementById("prod-desc").innerText = product.description;
+            if(product.image) {
+                document.getElementById("prod-img").src = product.image;
+            } else {
+                document.getElementById("prod-img").src = 'https://via.placeholder.com/400x400?text=No+Image';
+            }
+            
+            document.getElementById("loader").style.display = "none";
+            document.getElementById("product-details").style.display = "block";
+            
+            document.getElementById("add-to-cart-btn").addEventListener("click", async () => {
+                const qty = document.getElementById("prod-qty").value;
+                const res = await apiFetch('/api/cart/add/', 'POST', {product_id: product.id, quantity: qty});
+                
+                if(res.ok) {
+                    document.getElementById("cart-msg").style.display = 'block';
+                    updateCartCount();
+                } else {
+                    alert("Failed to add to cart. Ensure you are logged in.");
+                }
+            });
+            
+            loadRecommendations(product.id);
+            
+        } catch(e) {
+            document.getElementById("loader").style.display = "none";
+            alert("Error loading product: " + e.message);
+        }
+    });
+
+    async function loadRecommendations(productId) {
+        try {
+            const res = await fetch(`/api/recommend/${productId}/`);
+            if(!res.ok) return;
+            const recs = await res.json();
+            
+            if(recs.length > 0) {
+                document.getElementById("recommendations-section").style.display = 'block';
+                const grid = document.getElementById("recommends-grid");
+                recs.forEach(p => {
+                    const imgUrl = p.image ? p.image : 'https://via.placeholder.com/200x200?text=No+Image';
+                    grid.innerHTML += `
+                        <div class="glass-card product-item" style="padding: 15px;">
+                            <img src="${imgUrl}" alt="${p.name}">
+                            <h3>${p.name}</h3>
+                            <div class="product-price">$${p.price}</div>
+                            <a href="/product/${p.qr_code}/" class="btn-primary" style="text-align: center; text-decoration: none;">View</a>
+                        </div>
+                    `;
+                });
+            }
+        } catch(e) {
+            console.error("Failed to load recommendations", e);
+        }
+    }
+</script>
+{% endblock %}

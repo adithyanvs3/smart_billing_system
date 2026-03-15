@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="glass-card" style="text-align: center;">
+    <h2>Scan Product QR Code</h2>
+    <div id="reader" style="width: 100%; max-width: 500px; margin: 0 auto; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.2);"></div>
+    <div id="scan-result" style="margin-top: 20px; font-weight: bold; color: var(--accent-color);"></div>
+</div>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const html5QrcodeScanner = new Html5QrcodeScanner(
+            "reader", { fps: 10, qrbox: {width: 250, height: 250} }, /* verbose= */ false);
+        html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+
+        function onScanSuccess(decodedText, decodedResult) {
+            document.getElementById('scan-result').innerText = "Scanned: " + decodedText;
+            html5QrcodeScanner.clear();
+            window.location.href = "/product/" + decodedText + "/";
+        }
+
+        function onScanFailure(error) {
+            // Ignore ongoing errors until successful scan
+        }
+    });
+</script>
+{% endblock %}

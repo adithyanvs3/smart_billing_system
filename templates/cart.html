@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="glass-card">
+    <h2>Your Cart</h2>
+    <div id="cart-container">
+        <div id="loader" class="loader"></div>
+        <div id="cart-items" style="display: none; margin-bottom: 20px;"></div>
+        <div id="cart-total" style="font-size: 1.5rem; font-weight: 800; color: var(--accent-color); display: none; margin-top: 20px; border-top: 1px solid var(--glass-border); padding-top: 20px;"></div>
+        <button id="checkout-btn" class="btn-primary" style="display: none; margin-top: 20px; width: 100%;">Generate Bill & Checkout</button>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", async () => {
+        try {
+            const res = await apiFetch('/api/cart/', 'GET');
+            if(!res.ok) throw new Error("Could not fetch cart items. Please log in.");
+            const data = await res.json();
+            
+            const cartItemsDiv = document.getElementById("cart-items");
+            const loader = document.getElementById("loader");
+            const checkoutBtn = document.getElementById("checkout-btn");
+            const cartTotalDiv = document.getElementById("cart-total");
+            
+            loader.style.display = 'none';
+            
+            if(data.length === 0) {
+                cartItemsDiv.innerHTML = '<p>Your cart is empty.</p>';
+                cartItemsDiv.style.display = 'block';
+            } else {
+                cartItemsDiv.style.display = 'block';
+                let total = 0;
+                let html = '<table style="width: 100%; border-collapse: collapse;">';
+                html += '<tr style="border-bottom: 1px solid var(--glass-border); text-align: left;"><th>Product</th><th>Price</th><th>Qty</th><th>Subtotal</th></tr>';
+                data.forEach(item => {
+                    const price = parseFloat(item.product.price);
+                    const subtotal = price * item.quantity;
+                    total += subtotal;
+                    
+                    html += `<tr>
+                        <td style="padding: 10px 0;">${item.product.name}</td>
+                        <td style="padding: 10px 0;">$${price.toFixed(2)}</td>
+                        <td style="padding: 10px 0;">${item.quantity}</td>
+                        <td style="padding: 10px 0;">$${subtotal.toFixed(2)}</td>
+                    </tr>`;
+                });
+                html += '</table>';
+                cartItemsDiv.innerHTML = html;
+                cartTotalDiv.innerText = `Total Amount: $${total.toFixed(2)}`;
+                cartTotalDiv.style.display = 'block';
+                checkoutBtn.style.display = 'block';
+            }
+            
+            checkoutBtn.addEventListener('click', async () => {
+                try {
+                    const billRes = await apiFetch('/api/bill/', 'POST', {});
+                    if(!billRes.ok) throw new Error("Checkout failed");
+                    const billData = await billRes.json();
+                    
+                    cartItemsDiv.innerHTML = `
+                        <div style="background: var(--accent-color); color: white; padding: 20px; border-radius: 12px; text-align: center;">
+                            <h3>Success! Transaction Generated.</h3>
+                            <p>Transaction ID: ${billData.transaction_id}</p>
+                            <p>Total Charged: $${billData.total_amount}</p>
+                        </div>
+                    `;
+                    checkoutBtn.style.display = 'none';
+                    cartTotalDiv.style.display = 'none';
+                    updateCartCount();
+                } catch(e) {
+                    alert(e);
+                }
+            });
+            
+        } catch(e) {
+            document.getElementById("loader").style.display = 'none';
+            document.getElementById("cart-items").innerHTML = `<p>${e.message}</p>`;
+            document.getElementById("cart-items").style.display = 'block';
+        }
+    });
+</script>
+{% endblock %}

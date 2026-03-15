@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart QR Billing & Recommendations</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+    <!-- QR Scanner JS -->
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Navigation Bar -->
+        <nav class="glass-nav">
+            <div class="logo">
+                <a href="/">QRBill<span>Pro</span></a>
+            </div>
+            <div class="nav-links">
+                <a href="/" class="nav-item">Home</a>
+                <a href="/scanner/" class="nav-item scanner-btn">Scan QR</a>
+                <a href="/cart/" class="nav-item cart-btn">Cart (<span id="cart-count">0</span>)</a>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="content-wrapper">
+            {% block content %}
+            {% endblock %}
+        </main>
+        
+        <footer>
+            <p>&copy; 2026 QRBillPro. AI Powered Recommendations & Billing.</p>
+        </footer>
+    </div>
+    <!-- Local JS -->
+    <script src="/static/js/app.js"></script>
+    <script src="/static/js/api.js"></script>
+</body>
+</html>
